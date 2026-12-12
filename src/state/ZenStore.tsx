@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { api, isAuthError, PasoInput, Snapshot } from '../services/api';
 import { notify } from '../services/dialogs';
 import { useToast } from '../components/ui/Toast';
@@ -18,11 +19,19 @@ const useZenState = (onAuthLost: () => void) => {
   const [loading, setLoading] = useState(true);
   const toast = useToast();
 
-  const reload = useCallback(async () => {
+  // Día de la última carga: si cambia, hay que generar las rutinas de hoy
+  const cargadoEl = useRef<{ dia: string; ms: number }>({ dia: '', ms: 0 });
+
+  // silencioso: recarga de fondo (al volver a la app o a medianoche). Si
+  // falla, por ejemplo sin señal, no muestra un aviso: los datos que ya se
+  // ven siguen ahí y se reintenta la próxima vez.
+  const reload = useCallback(async (silencioso = false) => {
     try {
       setData(await api.loadAll());
+      cargadoEl.current = { dia: localDayKey(), ms: Date.now() };
     } catch (e) {
       if (isAuthError(e)) onAuthLost();
+      else if (silencioso) console.warn('Recarga de fondo falló:', e);
       else notify('No se pudo cargar', e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
@@ -30,6 +39,31 @@ const useZenState = (onAuthLost: () => void) => {
   }, [onAuthLost]);
 
   useEffect(() => { reload(); }, [reload]);
+
+  // La PWA puede quedar abierta días. Al volver a ella se recarga (trae lo
+  // hecho en otro dispositivo y, si cambió el día, genera las rutinas de
+  // hoy). Si se volvió hace menos de 30 s y es el mismo día, no recarga.
+  useEffect(() => {
+    const alVolver = () => {
+      const { dia, ms } = cargadoEl.current;
+      if (dia !== localDayKey() || Date.now() - ms > 30_000) reload(true);
+    };
+    if (Platform.OS === 'web') {
+      const onVis = () => { if (document.visibilityState === 'visible') alVolver(); };
+      document.addEventListener('visibilitychange', onVis);
+      return () => document.removeEventListener('visibilitychange', onVis);
+    }
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') alVolver(); });
+    return () => sub.remove();
+  }, [reload]);
+
+  // Con la app a la vista a medianoche: recarga al empezar el día nuevo
+  useEffect(() => {
+    const ahora = new Date();
+    const manana = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 0, 0, 5);
+    const t = setTimeout(() => reload(true), manana.getTime() - ahora.getTime());
+    return () => clearTimeout(t);
+  }, [reload, data]);
 
   // Ejecuta la escritura en la base; si falla, avisa y vuelve al estado real
   const persist = useCallback(async (op: () => Promise<unknown>) => {
