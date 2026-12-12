@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { demoApi } from './demoApi';
 import { addDays } from 'date-fns';
 import { addDaysKey as addDaysKeyApi, localDayKey } from '../domain/dates';
-import { INICIO_PROGRESO } from '../domain/progress';
+import { desdeProgreso } from '../domain/progress';
 import { datosOcurrencia, recurrenceFrom, routineOccursOn } from '../domain/routines';
 import {
   Area, Entrada, EstadoEntrada, Item, ItemInput, ItemPaso, Objetivo, Perfil, Recurrencia, Rutina, RutinaInput, RutinaPaso,
@@ -330,8 +330,9 @@ const supabaseApi: ZenApi = {
 
   loadProgreso: async () => {
     const uid = await requireUserId();
-    // Un día de margen antes del inicio: el corte fino se hace por día local en domain/progress
-    const desde = `${addDaysKeyApi(INICIO_PROGRESO, -1)}T00:00:00Z`;
+    // Solo las semanas que se muestran (no toda la historia). Un día de
+    // margen: el corte fino se hace por día local en domain/progress.
+    const desde = `${addDaysKeyApi(desdeProgreso(localDayKey()), -1)}T00:00:00Z`;
     const [completadas, vinculadas, reprog] = await Promise.all([
       supabase.from('items').select('completada_at,rutina_id,ocurrencia_fecha').eq('user_id', uid)
         .not('tipo', 'is', null).is('deleted_at', null).gte('completada_at', desde),
