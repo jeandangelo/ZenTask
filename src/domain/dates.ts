@@ -1,5 +1,5 @@
 import { addDays, format, isValid, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 
 // Clave de día en hora LOCAL ('yyyy-MM-dd').
 // No usar toISOString().split('T')[0]: eso da el día UTC, que en Chile

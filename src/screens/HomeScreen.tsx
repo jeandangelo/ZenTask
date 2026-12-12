@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 import { colors, fonts, radius, space, type } from '../theme/tokens';
 import { useAreas, useZen } from '../state/ZenStore';
 import { useRutinaUi } from '../state/RutinaUi';

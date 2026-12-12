@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { addDays, format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 import { chart, colors, fonts, radius, space, type } from '../../theme/tokens';
 import { Item, Rutina } from '../../domain/types';
 import { localDayKey } from '../../domain/dates';
