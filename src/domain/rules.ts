@@ -10,7 +10,8 @@ import { Area, ItemInput } from './types';
 // - Empieza con "comprar" → compra(s); "comprar leche, pan, palta" = 3.
 // - "hoy", "mañana", "pasado mañana", un día de la semana, "el 14",
 //   "14 de noviembre", "14/11" → fecha.
-// - "a las 10", "10:30", "8pm", "a las 7 de la tarde" → hora.
+// - "a las 10", "10:30", "8pm", "a las 7 de la tarde" → hora. Sin am/pm,
+//   de 1 a 5 se entiende de la tarde ("a las 3" = 15:00).
 // - Nombre de un área (o #área) → área.
 // Si no hay "comprar" ni fecha ni hora, NO se crea nada: queda en el Buzón
 // (un área sola no basta para saber qué es).
@@ -69,6 +70,10 @@ const extraerHora = (texto: string): { hora: string; resto: string } | null => {
     const suf = sinTildes((i === 2 ? g[1] : g[2]) ?? '');
     if (/pm|p\.m\.|tarde|noche/.test(suf) && h < 12) h += 12;
     if (/am|a\.m\.|manana/.test(suf) && h === 12) h = 0;
+    // Sin am/pm ni "de la mañana": de 1 a 5 es casi siempre de la tarde
+    // ("llamar al dentista a las 3" = 15:00). Desde las 6 se deja tal cual
+    // para no romper "levantarme a las 6".
+    if (!/am|pm|a\.m\.|p\.m\.|manana|tarde|noche/.test(suf) && h >= 1 && h <= 5) h += 12;
     if (h > 23 || min > 59) continue;
     return { hora: `${pad(h)}:${pad(min)}`, resto: r.resto };
   }
