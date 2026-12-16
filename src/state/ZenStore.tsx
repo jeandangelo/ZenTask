@@ -11,7 +11,7 @@ import { Area, Entrada, Item, ItemInput, Objetivo, Perfil, Recurrencia, Rutina, 
 // Patrón "optimista": la pantalla cambia al instante y luego se guarda en
 // la base; si la base falla, se avisa y se recarga desde el servidor.
 
-const EMPTY: Snapshot = { areas: [], items: [], entradas: [], objetivos: [], rutinas: [], pasos: [], itemPasos: [], hechasSemana: [], perfil: null };
+const EMPTY: Snapshot = { areas: [], items: [], entradas: [], objetivos: [], rutinas: [], pasos: [], itemPasos: [], hechasRecientes: [], perfil: null };
 const XP_POR_ITEM = 10;
 
 const useZenState = (onAuthLost: () => void) => {
@@ -116,9 +116,9 @@ const useZenState = (onAuthLost: () => void) => {
     if (!item.rutina_id || !item.ocurrencia_fecha) return;
     const clave = { rutina_id: item.rutina_id, ocurrencia_fecha: item.ocurrencia_fecha };
     patch(d => ({
-      hechasSemana: hecha
-        ? [...d.hechasSemana, clave]
-        : d.hechasSemana.filter(h => !(h.rutina_id === clave.rutina_id && h.ocurrencia_fecha === clave.ocurrencia_fecha)),
+      hechasRecientes: hecha
+        ? [...d.hechasRecientes, clave]
+        : d.hechasRecientes.filter(h => !(h.rutina_id === clave.rutina_id && h.ocurrencia_fecha === clave.ocurrencia_fecha)),
     }));
   };
 

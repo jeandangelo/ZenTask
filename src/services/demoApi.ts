@@ -116,7 +116,7 @@ export const demoApi: ZenApi = {
       rutinas: [...rutinas],
       pasos: [...pasos],
       itemPasos: [...itemPasos],
-      hechasSemana: items.filter(i => i.rutina_id && i.completada_at && !i.deleted).map(i => ({ rutina_id: i.rutina_id!, ocurrencia_fecha: i.ocurrencia_fecha! })),
+      hechasRecientes: items.filter(i => i.rutina_id && i.completada_at && !i.deleted).map(i => ({ rutina_id: i.rutina_id!, ocurrencia_fecha: i.ocurrencia_fecha! })),
       perfil: { ...perfil },
     };
   },

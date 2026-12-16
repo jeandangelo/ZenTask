@@ -1,5 +1,5 @@
 import { addDays, getDaysInMonth, parseISO, startOfDay } from 'date-fns';
-import { localDayKey } from './dates';
+import { addDaysKey, localDayKey } from './dates';
 import { Recurrencia, Rutina, RutinaInput } from './types';
 
 // ¿La rutina corresponde a esta fecha?
@@ -111,4 +111,41 @@ export const cumplimientoEntre = (
     if (fechasHechas.has(localDayKey(d))) hechas++;
   }
   return { hechas, programadas };
+};
+
+// ── Hábitos ──────────────────────────────────────────────────────────────────
+// Una rutina se vuelve HÁBITO cuando en los últimos 28 días se cumplió en al
+// menos el 75 % de los días que tocaba (ej. 21 de 28 en una diaria). Es una
+// ventana que se mueve, no una racha: un día malo frena, no borra (principio
+// 1). Si un mes cuesta y baja del 75 %, deja de ser hábito y vuelve a ser
+// rutina "en camino", sin perder nada. Decisión de Jean (16 dic 2026).
+export const VENTANA_HABITO = 28;
+export const UMBRAL_HABITO = 0.75;
+
+export interface CumplimientoHabito {
+  hechas: number;
+  programadas: number;
+  pct: number;               // 0 a 1
+  ventanaCompleta: boolean;  // la rutina ya existe hace 28 días
+  diasParaMedir: number;     // cuántos días faltan para tener la ventana completa
+  esHabito: boolean;
+}
+
+// Hoy cuenta solo si ya se hizo: el día no ha terminado. Un día sin marcar
+// cuenta como no hecho (la revisión nocturna existe para eso).
+export const cumplimientoHabito = (
+  r: Pick<Rutina, 'recurrencia' | 'dias_semana' | 'dia_mes' | 'created_at'>,
+  fechasHechas: Set<string>,
+  hoy: Date = new Date(),
+): CumplimientoHabito => {
+  const hoyKey = localDayKey(hoy);
+  const desde = addDaysKey(hoyKey, -(VENTANA_HABITO - 1));
+  const hasta = fechasHechas.has(hoyKey) ? hoyKey : addDaysKey(hoyKey, -1);
+  const { hechas, programadas } = hasta < desde ? { hechas: 0, programadas: 0 } : cumplimientoEntre(r, fechasHechas, desde, hasta);
+  const creada = localDayKey(parseISO(r.created_at));
+  const ventanaCompleta = creada <= desde;
+  let diasParaMedir = 0;
+  for (let d = desde; d < creada; d = addDaysKey(d, 1)) diasParaMedir++;
+  const pct = programadas ? hechas / programadas : 0;
+  return { hechas, programadas, pct, ventanaCompleta, diasParaMedir, esHabito: ventanaCompleta && programadas > 0 && pct >= UMBRAL_HABITO };
 };
