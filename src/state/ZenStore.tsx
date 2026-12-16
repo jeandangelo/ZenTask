@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { api, isAuthError, PasoInput, Snapshot } from '../services/api';
 import { notify } from '../services/dialogs';
 import { useToast } from '../components/ui/Toast';
@@ -30,6 +31,26 @@ const useZenState = (onAuthLost: () => void) => {
   }, [onAuthLost]);
 
   useEffect(() => { reload(); }, [reload]);
+
+  // Recargar al volver a la app y al cambiar de día. Antes solo se cargaba
+  // al abrirla: si la PWA quedaba abierta de un día para otro, mostraba el
+  // día anterior y no generaba las rutinas de hoy (hallazgo de la auditoría).
+  // Al volver: recarga si pasó más de 1 minuto o si cambió el día. Con la
+  // app abierta: revisa cada minuto si ya es otro día.
+  const ultimaCarga = useRef({ dia: localDayKey(), at: Date.now() });
+  useEffect(() => {
+    const revisar = (forzarPorTiempo: boolean) => {
+      const { dia, at } = ultimaCarga.current;
+      const cambioDia = dia !== localDayKey();
+      if (cambioDia || (forzarPorTiempo && Date.now() - at > 60_000)) {
+        ultimaCarga.current = { dia: localDayKey(), at: Date.now() };
+        reload();
+      }
+    };
+    const sub = AppState.addEventListener('change', estado => { if (estado === 'active') revisar(true); });
+    const reloj = setInterval(() => revisar(false), 60_000);
+    return () => { sub.remove(); clearInterval(reloj); };
+  }, [reload]);
 
   // Ejecuta la escritura en la base; si falla, avisa y vuelve al estado real
   const persist = useCallback(async (op: () => Promise<unknown>) => {
