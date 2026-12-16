@@ -76,7 +76,8 @@ const historial: { completada_at: string; rutina_id: string | null; ocurrencia_f
 for (let d = INICIO_PROGRESO, i = 0; d < today; d = addDaysKey(d, 1), i++) {
   const t = `${d}T15:00:00Z`;
   for (let k = 0; k < (i % 4) + 1; k++) historial.push({ completada_at: t, rutina_id: null, ocurrencia_fecha: null });
-  if (i % 3 !== 2) historial.push({ completada_at: t, rutina_id: rutinas[0].id, ocurrencia_fecha: d });
+  // Rutina mañana ~80 %: en Rutinas aparece como Hábito; Entrenar 50 %: en camino
+  if (i % 5 !== 4) historial.push({ completada_at: t, rutina_id: rutinas[0].id, ocurrencia_fecha: d });
   if (i % 2 === 0) historial.push({ completada_at: t, rutina_id: rutinas[1].id, ocurrencia_fecha: d });
 }
 
@@ -116,7 +117,10 @@ export const demoApi: ZenApi = {
       rutinas: [...rutinas],
       pasos: [...pasos],
       itemPasos: [...itemPasos],
-      hechasRecientes: items.filter(i => i.rutina_id && i.completada_at && !i.deleted).map(i => ({ rutina_id: i.rutina_id!, ocurrencia_fecha: i.ocurrencia_fecha! })),
+      hechasRecientes: [
+        ...historial.filter(h => h.rutina_id && h.ocurrencia_fecha! >= addDaysKey(hoy, -27)).map(h => ({ rutina_id: h.rutina_id!, ocurrencia_fecha: h.ocurrencia_fecha! })),
+        ...items.filter(i => i.rutina_id && i.completada_at && !i.deleted).map(i => ({ rutina_id: i.rutina_id!, ocurrencia_fecha: i.ocurrencia_fecha! })),
+      ],
       perfil: { ...perfil },
     };
   },
