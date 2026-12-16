@@ -149,3 +149,29 @@ export const cumplimientoHabito = (
   const pct = programadas ? hechas / programadas : 0;
   return { hechas, programadas, pct, ventanaCompleta, diasParaMedir, esHabito: ventanaCompleta && programadas > 0 && pct >= UMBRAL_HABITO };
 };
+
+// ── Revisión nocturna ────────────────────────────────────────────────────────
+// El primer hábito y el único obligatorio (decisión de Jean, 16 dic 2026):
+// cada noche marcar lo que se hizo y lo que no, y planificar mañana. Es una
+// rutina normal (se puede cambiar la hora) que la app crea si no existe; si
+// se elimina, vuelve a aparecer. Se reconoce por el título.
+export const TITULO_REVISION = 'Revisión nocturna';
+
+const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+export const esRevisionNocturna = (r: Pick<Rutina, 'titulo'>) => normalizar(r.titulo).startsWith(normalizar(TITULO_REVISION));
+
+export const RUTINA_REVISION: RutinaInput = {
+  titulo: TITULO_REVISION,
+  notas: 'Marca lo que hiciste hoy y lo que no, y deja listo mañana. Se abre desde Inicio.',
+  area_id: null,
+  recurrencia: 'diaria',
+  dias_semana: null,
+  dia_mes: null,
+  modo_horario: 'fija',
+  hora_inicio: '22:00:00',
+  duracion_min: 15,
+  rango_inicio: null,
+  rango_fin: null,
+  marcable: true,
+  objetivo_id: null,
+};

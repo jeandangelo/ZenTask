@@ -5,6 +5,7 @@ import { notify } from '../services/dialogs';
 import { useToast } from '../components/ui/Toast';
 import { localDayKey } from '../domain/dates';
 import { interpretar } from '../domain/rules';
+import { esRevisionNocturna, RUTINA_REVISION } from '../domain/routines';
 import { Area, Entrada, Item, ItemInput, Objetivo, Perfil, Recurrencia, Rutina, RutinaInput } from '../domain/types';
 
 // Estado compartido de la app: los datos de la cuenta y todas las acciones.
@@ -51,6 +52,17 @@ const useZenState = (onAuthLost: () => void) => {
     const reloj = setInterval(() => revisar(false), 60_000);
     return () => { sub.remove(); clearInterval(reloj); };
   }, [reload]);
+
+  // Revisión nocturna obligatoria: si no existe (cuenta nueva o se eliminó),
+  // se crea y se recarga para que aparezca la ocurrencia de hoy. Una vez por
+  // sesión, para no insistir si la base falla.
+  const revisionCreada = useRef(false);
+  useEffect(() => {
+    if (loading || data === EMPTY || revisionCreada.current) return;
+    if (data.rutinas.some(esRevisionNocturna)) return;
+    revisionCreada.current = true;
+    api.createRutina(RUTINA_REVISION, []).then(reload).catch(() => {});
+  }, [loading, data, reload]);
 
   // Ejecuta la escritura en la base; si falla, avisa y vuelve al estado real
   const persist = useCallback(async (op: () => Promise<unknown>) => {
