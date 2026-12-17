@@ -4,7 +4,7 @@ import { demoApi } from './demoApi';
 import { addDays } from 'date-fns';
 import { addDaysKey as addDaysKeyApi, localDayKey } from '../domain/dates';
 import { desdeProgreso } from '../domain/progress';
-import { datosOcurrencia, recurrenceFrom, routineOccursOn } from '../domain/routines';
+import { datosOcurrencia, recurrenceFrom, routineOccursOn, VENTANA_HABITO } from '../domain/routines';
 import {
   Area, Entrada, EstadoEntrada, Item, ItemInput, ItemPaso, Objetivo, Perfil, Recurrencia, Rutina, RutinaInput, RutinaPaso,
 } from '../domain/types';
@@ -21,7 +21,7 @@ export interface Snapshot {
   rutinas: Rutina[];
   pasos: RutinaPaso[];      // checklist de todas las rutinas
   itemPasos: ItemPaso[];    // pasos marcados en las ocurrencias pendientes
-  hechasSemana: { rutina_id: string; ocurrencia_fecha: string }[]; // para el cumplimiento semanal
+  hechasRecientes: { rutina_id: string; ocurrencia_fecha: string }[]; // ocurrencias hechas en los últimos 28 días (semana y hábitos)
   perfil: Perfil | null;
 }
 
@@ -159,7 +159,8 @@ const supabaseApi: ZenApi = {
   loadAll: async () => {
     const uid = await requireUserId();
     const hoy = new Date();
-    const lunes = localDayKey(addDays(hoy, -((hoy.getDay() + 6) % 7)));
+    // 28 días hacia atrás: cubre la semana en curso y la ventana de hábito
+    const desde = localDayKey(addDays(hoy, -(VENTANA_HABITO - 1)));
     const [areas, items, entradas, objetivos, rutinas, pasos, hechas, perfil] = await Promise.all([
       supabase.from('areas').select('id,nombre,color,orden,archivada_at').eq('user_id', uid).order('orden'),
       supabase.from('items').select(ITEM_COLS).eq('user_id', uid)
@@ -171,7 +172,7 @@ const supabaseApi: ZenApi = {
       supabase.from('rutinas').select(RUTINA_COLS).eq('user_id', uid).is('deleted_at', null).order('created_at'),
       supabase.from('rutina_pasos').select('id,rutina_id,texto,orden').eq('user_id', uid).order('orden'),
       supabase.from('items').select('rutina_id,ocurrencia_fecha').eq('user_id', uid)
-        .not('rutina_id', 'is', null).not('completada_at', 'is', null).is('deleted_at', null).gte('ocurrencia_fecha', lunes),
+        .not('rutina_id', 'is', null).not('completada_at', 'is', null).is('deleted_at', null).gte('ocurrencia_fecha', desde),
       supabase.from('profiles').select('id,username,avatar_url,xp_points,level').eq('id', uid).maybeSingle(),
     ]);
     const rutinasData = must(rutinas) as Rutina[];
@@ -191,7 +192,7 @@ const supabaseApi: ZenApi = {
       rutinas: rutinasData,
       pasos: must(pasos) as RutinaPaso[],
       itemPasos,
-      hechasSemana: must(hechas) as { rutina_id: string; ocurrencia_fecha: string }[],
+      hechasRecientes: must(hechas) as { rutina_id: string; ocurrencia_fecha: string }[],
       perfil: must(perfil) as Perfil | null,
     };
   },
