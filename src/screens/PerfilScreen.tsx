@@ -126,7 +126,10 @@ export default function PerfilScreen({ activo }: { activo: boolean }) {
         </View>
       ))}
 
-      <TouchableOpacity style={styles.salir} onPress={() => api.auth.signOut()}>
+      <TouchableOpacity
+        style={styles.salir}
+        onPress={async () => { if (await confirmAction('Cerrar sesión', '¿Quieres salir de tu cuenta en este dispositivo?', 'Salir')) api.auth.signOut(); }}
+      >
         <Text style={styles.salirText}>Cerrar sesión</Text>
       </TouchableOpacity>
 

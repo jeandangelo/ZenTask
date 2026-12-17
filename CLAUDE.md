@@ -63,6 +63,16 @@ cerrada el 8 oct; el arranque en frío quedó postergado por decisión de
 Jean. Por etapas (sección 8): no se empieza una sin que Jean apruebe la
 anterior probándola en su celular.
 
+**Hábitos (16 dic, decisiones de Jean).** Una rutina es HÁBITO si en los
+últimos 28 días se cumplió en ≥75 % de los días que tocaba (ventana móvil,
+no racha; un día sin marcar = no hecho; si baja, vuelve a "en camino"). Sin
+cupos ni "foco": cada persona elige por sí misma. La **Revisión nocturna**
+(marcar lo de hoy y planificar mañana) es el único hábito obligatorio: la
+app la crea si no existe. Lógica en `src/domain/routines.ts`. Diseño
+completo (check-in diario de malos hábitos, señal/recompensa, etc.) en el
+doc "ZenTask: evaluación y módulo de hábitos"; lo que necesita tablas
+nuevas aún no se construye.
+
 Reglas de trabajo del rediseño (sección 2 del documento):
 - Todo SQL se muestra a Jean antes de ejecutarse; nada sin su aprobación.
 - La base es compartida con ZenMoney: ninguna migración toca, renombra ni

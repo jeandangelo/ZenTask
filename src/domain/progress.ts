@@ -23,6 +23,18 @@ export const semanasRecientes = (hoy: string, n: number, inicio = INICIO_PROGRES
     .filter(l => l >= desde);
 };
 
+// Semanas que muestra Progreso (gráfico de tareas; las rutinas usan las 4
+// últimas). Solo se pide a la base la historia de esta ventana: traer todo
+// chocaría con el tope de 1.000 filas por consulta de Supabase.
+export const SEMANAS_PROGRESO = 8;
+
+// Primer día que necesita Progreso: el lunes más antiguo de la ventana,
+// o el inicio del progreso si es posterior.
+export const desdeProgreso = (hoy: string, n = SEMANAS_PROGRESO, inicio = INICIO_PROGRESO): string => {
+  const lunes = localDayKey(addDays(parseISO(lunesDe(hoy)), -7 * (n - 1)));
+  return lunes > inicio ? lunes : inicio;
+};
+
 // Vencidas registradas (historial honesto, decisión 8c): las que se
 // reprogramaron estando vencidas + las que siguen vencidas sin completar.
 // Una misma tarea vencida en la misma fecha cuenta una vez. Las ocurrencias

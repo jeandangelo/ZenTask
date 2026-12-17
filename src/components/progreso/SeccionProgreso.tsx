@@ -1,11 +1,11 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { addDays, format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 import { chart, colors, fonts, radius, space, type } from '../../theme/tokens';
 import { Item, Rutina } from '../../domain/types';
 import { localDayKey } from '../../domain/dates';
-import { INICIO_PROGRESO, resumenSemanal, semanasRecientes, vencidasRegistradas } from '../../domain/progress';
+import { INICIO_PROGRESO, resumenSemanal, SEMANAS_PROGRESO, semanasRecientes, vencidasRegistradas } from '../../domain/progress';
 import { cumplimientoEntre } from '../../domain/routines';
 import { ProgresoData } from '../../services/api';
 import { SectionLabel } from '../ui/ScreenHeader';
@@ -13,8 +13,6 @@ import GraficoSemanal from './GraficoSemanal';
 
 // Sección Progreso de Perfil (etapa 5): completadas vs. vencidas por semana
 // y cumplimiento de cada rutina marcable (esta semana + las 3 anteriores).
-
-const SEMANAS = 8;
 
 export default function SeccionProgreso({ datos, pendientes, rutinas }: {
   datos: ProgresoData | null;
@@ -31,7 +29,7 @@ export default function SeccionProgreso({ datos, pendientes, rutinas }: {
   }
 
   const hoy = localDayKey();
-  const semanas = semanasRecientes(hoy, SEMANAS);
+  const semanas = semanasRecientes(hoy, SEMANAS_PROGRESO);
   const resumen = resumenSemanal(
     datos.completadas.filter(c => !c.rutina_id),
     vencidasRegistradas(datos.reprogramaciones, pendientes, hoy),

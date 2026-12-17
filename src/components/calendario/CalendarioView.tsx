@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { addMonths, format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 import { colors, fonts, radius, space } from '../../theme/tokens';
 import { Item, Rutina } from '../../domain/types';
 import { addDaysKey, localDayKey } from '../../domain/dates';

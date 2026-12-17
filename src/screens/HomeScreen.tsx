@@ -2,12 +2,12 @@ import React, { useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 import { colors, fonts, radius, space, type } from '../theme/tokens';
 import { useAreas, useZen } from '../state/ZenStore';
 import { useRutinaUi } from '../state/RutinaUi';
 import { Entrada, Item } from '../domain/types';
-import { dayKeyOf, friendlyDay, shortTime } from '../domain/dates';
+import { dayKeyOf, friendlyDay, localDayKey, shortTime } from '../domain/dates';
 import { useToast } from '../components/ui/Toast';
 import { EmptyState } from '../components/ui/ScreenHeader';
 import MicButton from '../components/ui/MicButton';
@@ -15,6 +15,8 @@ import { webSinContorno } from '../components/ui/Fields';
 import EntradaSheet from '../components/items/EntradaSheet';
 import LoProximo from '../components/items/LoProximo';
 import ItemFormSheet from '../components/items/ItemFormSheet';
+import RevisionNocturna from '../components/habitos/RevisionNocturna';
+import { esRevisionNocturna } from '../domain/routines';
 
 // Home (decisión 4): franja "Lo próximo" + un solo campo para capturar + historial. Etapa 2: las
 // reglas interpretan lo escrito ("comprar…", fechas, horas, áreas) y cada
@@ -32,7 +34,7 @@ const ICONO: Record<Item['tipo'], React.ComponentProps<typeof MaterialCommunityI
 };
 
 export default function HomeScreen() {
-  const { entradas, items, capture, deshacerEntrada, perfil } = useZen();
+  const { entradas, items, capture, deshacerEntrada, perfil, rutinas, hechasRecientes } = useZen();
   const { guardarOcurrencia } = useRutinaUi();
   const { byId } = useAreas();
   const toast = useToast();
@@ -42,6 +44,12 @@ export default function HomeScreen() {
   const [abierta, setAbierta] = useState<Entrada | null>(null);
   const [editando, setEditando] = useState<Item | null>(null);
   const [foco, setFoco] = useState(false);
+  const [revisando, setRevisando] = useState(false);
+
+  // Revisión nocturna: botón siempre visible; desde las 18:00, si falta, se destaca
+  const revision = rutinas.find(esRevisionNocturna);
+  const revisionHecha = !!revision && hechasRecientes.some(h => h.rutina_id === revision.id && h.ocurrencia_fecha === localDayKey());
+  const esNoche = new Date().getHours() >= 18;
   const inputRef = useRef<TextInput>(null);
 
   const enviar = async () => {
@@ -65,6 +73,18 @@ export default function HomeScreen() {
         <Text style={styles.brand}>ZENTASK</Text>
         <Text style={type.meta}>{hoy.charAt(0).toUpperCase() + hoy.slice(1)}{perfil ? ` · Nivel ${perfil.level}` : ''}</Text>
       </View>
+      <TouchableOpacity
+        style={[styles.revision, esNoche && !revisionHecha && styles.revisionDestacada]}
+        onPress={() => setRevisando(true)}
+        accessibilityLabel="Abrir revisión nocturna"
+      >
+        <MaterialCommunityIcons name={revisionHecha ? 'check-circle' : 'weather-night'} size={20} color={revisionHecha ? colors.accentLight : colors.metalLight} />
+        <View style={styles.flex}>
+          <Text style={styles.revisionTitulo}>Revisión nocturna</Text>
+          <Text style={type.meta}>{revisionHecha ? 'Hecha hoy. Puedes volver a abrirla.' : 'Marca lo de hoy y deja listo mañana'}</Text>
+        </View>
+        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
+      </TouchableOpacity>
       <LoProximo onEdit={setEditando} />
 
       {/* Historial: lo más nuevo abajo, junto al campo (como un chat) */}
@@ -150,6 +170,7 @@ export default function HomeScreen() {
       </View>
 
       <EntradaSheet entrada={abierta} onClose={() => setAbierta(null)} />
+      <RevisionNocturna visible={revisando} onClose={() => setRevisando(false)} />
       <ItemFormSheet
         visible={!!editando}
         item={editando}
@@ -166,6 +187,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm, gap: 2 },
   brand: { fontFamily: fonts.display, fontSize: 22, color: colors.metalLight, letterSpacing: 3 },
+  revision: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginBottom: space.sm,
+    paddingVertical: 10, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.border,
+  },
+  revisionDestacada: { borderColor: colors.accent, backgroundColor: 'rgba(139,92,246,0.12)' },
+  revisionTitulo: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
   list: { padding: space.lg, gap: space.sm, flexGrow: 1 },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md, gap: 8, borderWidth: 1, borderColor: colors.border },
   cardText: { color: colors.text, fontFamily: fonts.regular, fontSize: 15 },

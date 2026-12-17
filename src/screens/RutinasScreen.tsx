@@ -1,33 +1,47 @@
 import React, { useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, radius, space, type } from '../theme/tokens';
+import { chart, colors, fonts, radius, space, type } from '../theme/tokens';
 import { useAreas, useZen } from '../state/ZenStore';
 import { useRutinaUi } from '../state/RutinaUi';
 import { Rutina } from '../domain/types';
-import { cumplimientoSemana, describeHorario, describeRecurrence } from '../domain/routines';
+import { cumplimientoHabito, cumplimientoSemana, describeHorario, describeRecurrence, UMBRAL_HABITO } from '../domain/routines';
 import ScreenHeader, { EmptyState, SectionLabel } from '../components/ui/ScreenHeader';
 import AreaChips from '../components/ui/AreaChips';
 
 // Rutinas (etapa 3): crear, editar, pausar. Cada rutina muestra cuándo se
 // repite, su horario y cuántas veces se cumplió esta semana (de lunes a
 // hoy). Sin rachas: una semana mala no borra nada, la próxima parte de cero.
+// Hábitos: además, el % de los últimos 28 días. Con 75 % o más la rutina
+// pasa a la sección Hábitos (ver cumplimientoHabito en domain/routines).
 export default function RutinasScreen() {
-  const { rutinas, hechasSemana, pasos } = useZen();
+  const { rutinas, hechasRecientes, pasos } = useZen();
   const { byId } = useAreas();
   const { editarRutina } = useRutinaUi();
   const [area, setArea] = useState<string | null>(null);
 
+  const hechasDe = (r: Rutina) => new Set(hechasRecientes.filter(h => h.rutina_id === r.id).map(h => h.ocurrencia_fecha));
+  const habito = (r: Rutina) => (r.marcable && !r.pausada_at ? cumplimientoHabito(r, hechasDe(r)) : null);
+
   const secciones = useMemo(() => {
     const filtradas = rutinas.filter(r => !area || r.area_id === area);
+    const esHabito = (r: Rutina) => !!habito(r)?.esHabito;
     return [
-      { key: 'activas', title: 'Activas', data: filtradas.filter(r => !r.pausada_at) },
+      { key: 'habitos', title: 'Hábitos', data: filtradas.filter(r => !r.pausada_at && esHabito(r)) },
+      { key: 'activas', title: 'En camino', data: filtradas.filter(r => !r.pausada_at && !esHabito(r)) },
       { key: 'pausadas', title: 'Pausadas', data: filtradas.filter(r => r.pausada_at) },
     ].filter(s => s.data.length > 0);
-  }, [rutinas, area]);
+  }, [rutinas, area, hechasRecientes]);
 
-  const cumplimiento = (r: Rutina) =>
-    cumplimientoSemana(r, new Set(hechasSemana.filter(h => h.rutina_id === r.id).map(h => h.ocurrencia_fecha)));
+  const cumplimiento = (r: Rutina) => cumplimientoSemana(r, hechasDe(r));
+
+  // "28 días: 82 %" o, si la rutina es nueva, cuánto falta para medirla
+  const lineaHabito = (r: Rutina) => {
+    const h = habito(r);
+    if (!h) return null;
+    if (!h.ventanaCompleta) return { texto: `${Math.round(h.pct * 100)} % · se mide en ${h.diasParaMedir} ${h.diasParaMedir === 1 ? 'día' : 'días'}`, pct: h.pct, ok: false };
+    return { texto: `${h.hechas} de ${h.programadas} en 28 días · ${Math.round(h.pct * 100)} %`, pct: h.pct, ok: h.esHabito };
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -57,6 +71,19 @@ export default function RutinasScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.title}>{r.titulo}</Text>
                   <Text style={type.meta} numberOfLines={2}>{detalle}</Text>
+                  {(() => {
+                    const l = lineaHabito(r);
+                    if (!l) return null;
+                    return (
+                      <View style={styles.habito}>
+                        <View style={styles.pista}>
+                          <View style={[styles.barra, { width: `${Math.min(100, Math.round(l.pct * 100))}%` }, l.ok && { backgroundColor: colors.accentLight }]} />
+                          <View style={[styles.meta, { left: `${UMBRAL_HABITO * 100}%` }]} />
+                        </View>
+                        <Text style={[styles.habitoText, l.ok && { color: colors.accentLight }]}>{l.ok ? 'Hábito · ' : ''}{l.texto}</Text>
+                      </View>
+                    );
+                  })()}
                 </View>
                 {c && c.programadas > 0 && (
                   <View style={styles.cumple} accessibilityLabel={`${c.hechas} de ${c.programadas} esta semana`}>
@@ -92,6 +119,11 @@ const styles = StyleSheet.create({
   cumple: { alignItems: 'center', minWidth: 44 },
   cumpleNum: { color: colors.accentLight, fontFamily: fonts.bold, fontSize: 16 },
   cumpleLabel: { color: colors.textFaint, fontFamily: fonts.medium, fontSize: 10 },
+  habito: { marginTop: 6, gap: 4 },
+  pista: { height: 4, borderRadius: 2, backgroundColor: chart.pista, overflow: 'hidden' },
+  barra: { height: 4, borderRadius: 2, backgroundColor: colors.accent },
+  meta: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.metalLight },
+  habitoText: { color: colors.textMuted, fontFamily: fonts.medium, fontSize: 11 },
   soloTiempo: { color: colors.textFaint, fontFamily: fonts.medium, fontSize: 11 },
   fab: {
     position: 'absolute', right: space.lg, bottom: space.lg, width: 56, height: 56, borderRadius: 28,
